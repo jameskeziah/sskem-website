@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import type { ReactNode } from "react";
 
+import { DocumentCategoryLinks } from "@/components/compliance";
 import {
   Accordion,
   Alert,
@@ -60,6 +61,12 @@ type RouteProps = {
 
 const awaitingVerification =
   "This page is part of the new website foundation. Detailed school content is being checked against approved records before publication.";
+
+const routeDocumentCategories: Record<string, string[]> = {
+  "/about/news": ["annual-reports", "circulars-and-notices"],
+  "/school/facilities": ["safety-certificates"],
+  "/student-life/calendar": ["academic-calendars", "circulars-and-notices"],
+};
 
 const pageSpecs: Record<string, PageSpec> = {
   "/school": {
@@ -587,6 +594,7 @@ function SpecialContent({ path }: { path: string }): ReactNode {
 
 function RoutePage({ path, spec }: { path: string; spec: PageSpec }) {
   const childLinks = childLinksFor(path);
+  const categories = routeDocumentCategories[path];
 
   return (
     <>
@@ -606,6 +614,7 @@ function RoutePage({ path, spec }: { path: string; spec: PageSpec }) {
                 </Alert>
               ) : null}
               <PageActions />
+              {categories ? <DocumentCategoryLinks categories={categories} label="Related public document categories" /> : null}
             </Stack>
           </ReadingContainer>
         </Section>

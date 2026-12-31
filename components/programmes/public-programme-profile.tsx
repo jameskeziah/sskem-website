@@ -5,6 +5,7 @@ import {
   isPublicProgrammeProfileCurrent,
   publicProgrammeProfiles,
 } from "@/app/data/programmes-public-profiles";
+import { DocumentCategoryLinks } from "@/components/compliance";
 import { Alert } from "@/components/content";
 import { PageContainer, Section, Stack } from "@/components/layout";
 import { SiteFooter } from "@/components/site-footer";
@@ -66,6 +67,9 @@ export function PublicProgrammeProfilePage({
                 <div key={fact.label}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>
               ))}
             </dl>
+            {profile.route === "/school/academics" ? (
+              <DocumentCategoryLinks categories={["academic-calendars", "board-results", "prescribed-books-and-declarations"]} label="Academic document categories" />
+            ) : null}
           </PageContainer>
         </Section>
 

@@ -401,6 +401,8 @@
 }
 
 .compliance-status--superseded,
+.compliance-status--historical,
+.compliance-status--reference,
 .compliance-status--not-applicable {
   color: var(--text-muted);
 }
@@ -414,6 +416,10 @@
 
 .document-actions a {
   font-weight: var(--font-weight-semibold);
+}
+
+.document-related-record:not(:empty) {
+  margin-top: var(--space-8);
 }
 
 .document-actions--pending > span,
@@ -437,6 +443,12 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-12);
   margin-bottom: var(--space-24);
+}
+
+.academic-document-record {
+  display: grid;
+  gap: var(--space-8);
+  align-content: start;
 }
 
 .academic-document-links a {
@@ -660,18 +672,18 @@
   text-transform: uppercase;
 }
 
-.archive-card h2 {
+.archive-card__title {
   margin: var(--space-24) 0 var(--space-12);
   font-family: var(--font-family-heading);
   font-size: var(--font-size-500);
   line-height: 1.15;
 }
 
-.archive-card h2 a {
+.archive-card__title a {
   text-decoration: none;
 }
 
-.archive-card h2 a:focus-visible {
+.archive-card__title a:focus-visible {
   text-decoration: underline;
 }
 
@@ -782,7 +794,7 @@
     border-color: var(--color-brand-600);
   }
 
-  .archive-card h2 a:hover {
+  .archive-card__title a:hover {
     text-decoration: underline;
   }
 }

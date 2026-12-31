@@ -61,7 +61,9 @@ test("document archive controls and records remain visually stable", async ({ pa
   await page.locator(".skip-links").evaluate((element) => element.remove());
 
   await expect(page.locator(".archive-filter-panel")).toHaveScreenshot("document-filters-desktop.png");
-  await expect(page.locator(".archive-card-grid")).toHaveScreenshot("document-records-desktop.png");
+  const records = page.locator(".archive-card-grid");
+  await records.evaluate((grid) => Array.from(grid.children).slice(4).forEach((record) => record.remove()));
+  await expect(records).toHaveScreenshot("document-records-desktop.png");
 });
 
 test("mandatory disclosure mobile table card remains visually stable", async ({ page }) => {

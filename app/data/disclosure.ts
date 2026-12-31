@@ -37,11 +37,19 @@ export const generalInformation: DisclosureFact[] = saras7GeneralInformation.map
 }));
 
 export const academicLinks = [
-  { label: "Current fee structure", href: "/documents/current-fee-structure" },
-  { label: "Annual academic calendar", href: "/documents/annual-academic-calendar" },
-  { label: "School Management Committee", href: "/documents/school-management-committee-list" },
-  { label: "Parent Teacher Association", href: "/documents/parent-teacher-association-list" },
+  { label: "Current fee structure", href: "/documents/current-fee-structure", source: { id: "sskem-d153", label: "2026–27 school fee structure" } },
+  { label: "Annual academic calendar", href: "/documents/annual-academic-calendar", source: { id: "sskem-d152", label: "2026–27 school academic calendar" } },
+  { label: "School Management Committee", href: "/documents/school-management-committee-list", source: null },
+  { label: "Parent Teacher Association", href: "/documents/parent-teacher-association-list", source: null },
 ] as const;
+
+export const appendixBPublicDocumentIds: Readonly<Record<string, string>> = {
+  "mpd-b-1": "sskem-d116",
+  "mpd-b-4": "sskem-d124",
+  "mpd-b-5": "sskem-d036",
+  "mpd-b-6": "sskem-d068",
+  "mpd-b-8": "sskem-d151",
+};
 
 export const resultRows = saras7Results.map((entry) => ({
   classLevel: entry.classLevel,

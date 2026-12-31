@@ -1,3 +1,4 @@
+import { bulkDocumentPublication, bulkDocumentUrl } from "../../lib/bulk-document-publication.ts";
 import {
   createPublicDocumentPublicationIndex,
   publicDocumentUrl,
@@ -9,6 +10,8 @@ export type PublicDocumentStatus =
   | "expiring-soon"
   | "expired"
   | "superseded"
+  | "historical"
+  | "reference"
   | "not-applicable"
   | "pending-renewal"
   | "action-required";
@@ -230,13 +233,58 @@ function activateApprovedVersion(document: PublicDocument): PublicDocument {
 }
 
 export const mandatoryDocuments: PublicDocument[] = mandatoryDocumentRequirements.map(activateApprovedVersion);
-export const publicDocuments: PublicDocument[] = [...mandatoryDocuments, ...academicRequirements.map(activateApprovedVersion)];
+
+function migratedDocument(record: (typeof bulkDocumentPublication.documents)[number]): PublicDocument {
+  const issueDate = record.issueDate ? readableDate(record.issueDate) : null;
+  const status = record.status === "current" && record.expiresOn && record.expiresOn < new Date().toISOString().slice(0, 10)
+    ? "expired"
+    : record.status;
+  const version: PublicDocumentVersion = {
+    label: record.title,
+    revisionDate: issueDate ? `Issued ${issueDate}` : `Added to register ${readableDate(record.publishedOn)}`,
+    status,
+    publicUrl: bulkDocumentUrl(record),
+    fileName: record.filename,
+    fileType: "PDF",
+    fileSize: readableFileSize(record.bytes),
+    accessibilityStatus: record.accessibilityStatus,
+  };
+  return {
+    id: record.id,
+    title: record.title,
+    slug: record.slug,
+    categorySlug: record.categorySlug,
+    academicYear: record.academicYear,
+    publicationYear: record.publicationYear,
+    institution: "SSKEMS CBSE School",
+    issuingAuthority: record.issuingAuthority,
+    issueDate,
+    expiryDate: record.expiresOn ? readableDate(record.expiresOn) : null,
+    status,
+    language: record.language,
+    lastReviewed: readableDate(record.publishedOn),
+    mandatoryDisclosure: false,
+    appendixSection: null,
+    appendixRow: null,
+    publicNote: record.summary,
+    currentVersion: status === "current" ? version : null,
+    versions: [version],
+  };
+}
+
+export const publicDocuments: PublicDocument[] = [
+  ...mandatoryDocuments,
+  ...academicRequirements.map(activateApprovedVersion),
+  ...bulkDocumentPublication.documents.map(migratedDocument),
+];
 
 export const documentStatusLabels: Record<PublicDocumentStatus, string> = {
   current: "Current",
   "expiring-soon": "Expiring soon",
   expired: "Expired",
   superseded: "Superseded",
+  historical: "Historical",
+  reference: "Reference",
   "not-applicable": "Not applicable",
   "pending-renewal": "Pending renewal",
   "action-required": "Compliance action required",
@@ -248,4 +296,16 @@ export function categoryBySlug(slug: string) {
 
 export function documentBySlug(slug: string) {
   return publicDocuments.find((document) => document.slug === slug);
+}
+
+export function documentById(id: string) {
+  return publicDocuments.find((document) => document.id === id);
+}
+
+export function isHistoricalDocument(document: PublicDocument) {
+  return document.status === "historical" || document.status === "expired" || document.status === "superseded";
+}
+
+export function primaryPublicDocumentVersion(document: PublicDocument) {
+  return document.currentVersion ?? document.versions.find((version) => version.publicUrl);
 }
