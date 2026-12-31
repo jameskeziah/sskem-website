@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import {
   academicLinks,
+  appendixBPublicDocumentIds,
   appendixSections,
   disclosureReview,
   generalInformation,
@@ -15,8 +16,10 @@ import { saras7SectionBDocuments, saras7SectionCDocuments, saras7Source, saras7S
 import { siteFacts } from "@/app/data/site";
 import {
   ComplianceSectionHeading,
+  DocumentCategoryLinks,
   DisclosureFactTable,
   MandatoryDocumentTable,
+  PublicDocumentRecordLink,
   VerificationState,
 } from "@/components/compliance";
 import { Alert } from "@/components/content";
@@ -84,17 +87,24 @@ export default function MandatoryPublicDisclosurePage() {
 
           <section className="compliance-section" aria-labelledby="section-b-title" id="section-b">
             <ComplianceSectionHeading letter="B" title="Documents and information" id="section-b-title">
-              <p>Eight prescribed rows are retained in their required order. The supplied PDF includes {saras7SectionBDocuments.length} legacy document URLs, recorded for file verification. Links remain gated by the existing document-approval workflow.</p>
+              <p>The eight required rows show Appendix IX verification status. Where available, school document record links open the corresponding public files and their dates.</p>
             </ComplianceSectionHeading>
-            <MandatoryDocumentTable documents={mandatoryDocuments} />
+            <MandatoryDocumentTable documents={mandatoryDocuments} publicDocumentIds={appendixBPublicDocumentIds} />
+            <DocumentCategoryLinks categories={["affiliation-and-recognition", "safety-certificates", "mandatory-public-disclosure"]} label="Browse public disclosure document categories" />
             <p className="source-note">The {saras7SectionBDocuments.length} source URLs are preserved in the SARAS import register for document administrators; listing a URL in the supplied PDF does not establish its validity, self-attestation or publication approval.</p>
           </section>
 
           <section className="compliance-section" aria-labelledby="section-c-title" id="section-c">
             <ComplianceSectionHeading letter="C" title="Results and academics" id="section-c-title" />
             <div className="academic-document-links">
-              {academicLinks.map((item) => <Link href={item.href} key={item.href}>{item.label}<span>Review required →</span></Link>)}
+              {academicLinks.map((item) => (
+                <div className="academic-document-record" key={item.href}>
+                  <Link href={item.href}>{item.label}<span>Review required →</span></Link>
+                  {item.source ? <PublicDocumentRecordLink documentId={item.source.id} label={item.source.label} /> : null}
+                </div>
+              ))}
             </div>
+            <DocumentCategoryLinks categories={["board-results", "school-management-committee", "parent-teacher-association"]} label="Browse public results and academic document categories" />
             <p className="source-note">The submitted PDF lists five academic document URLs, including a “last three-year result” PDF. Only the 2026 Class X and Class XII result figures are tabulated in the supplied Appendix IX; earlier yearly figures have not been inferred. {saras7SectionCDocuments.length} source references are retained for verification.</p>
             <div className="compliance-table-wrap">
               <table className="compliance-table compliance-table--results">
@@ -104,6 +114,7 @@ export default function MandatoryPublicDisclosurePage() {
               </table>
             </div>
             <p className="source-note">Verification note: 26 out of 28 Class XII passes conventionally rounds to 92.86%, but the supplied PDF prints 92.85%. The source value is displayed unchanged pending clarification.</p>
+            <div className="academic-document-links"><PublicDocumentRecordLink documentId="sskem-d083" label="Three-year aggregate board results" /></div>
           </section>
 
           <section className="compliance-section" aria-labelledby="section-d-title" id="section-d">

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { publicDocuments } from "@/app/data/documents";
+import { documentCategories, isHistoricalDocument, publicDocuments } from "@/app/data/documents";
 import { DocumentArchiveCard } from "@/components/compliance";
 import { EmptyState } from "@/components/content";
 import { PageContainer } from "@/components/layout";
@@ -16,15 +16,24 @@ export const metadata: Metadata = {
 };
 
 export default function HistoricalArchivePage() {
-  const historical = publicDocuments.filter((document) => ["expired", "superseded"].includes(document.status));
+  const historical = publicDocuments.filter(isHistoricalDocument);
+  const groups = documentCategories.map((category) => ({
+    ...category,
+    records: historical.filter((document) => document.categorySlug === category.slug),
+  })).filter((category) => category.records.length);
   return (
     <>
       <SiteHeader />
       <main id="main-content" tabIndex={-1} className="documents-page inner-compliance-page">
         <PageContainer>
-          <header className="inner-page-heading"><p className="eyebrow">Compliance and documents</p><h1>Historical document archive</h1><p className="lead">Expired and superseded records remain available here after an approved replacement is published. Historical bytes are never silently overwritten.</p></header>
-          {historical.length ? <div className="archive-card-grid">{historical.map((document) => <DocumentArchiveCard document={document} key={document.id} />)}</div> : <EmptyState title="No approved historical records yet" description="Historical versions will appear after the first controlled replacement cycle is completed." />}
-          <Link className="button button--secondary" href="/documents">Return to the document archive</Link>
+          <header className="inner-page-heading"><h1>Historical document archive</h1><p className="lead">Find public documents from previous years, including expired and superseded records.</p></header>
+          {groups.length ? groups.map((group) => (
+            <section className="archive-results" aria-labelledby={`archive-${group.slug}`} key={group.slug}>
+              <div className="archive-results__heading"><h2 id={`archive-${group.slug}`}>{group.name}</h2></div>
+              <div className="archive-card-grid">{group.records.map((document) => <DocumentArchiveCard document={document} heading="h3" key={document.id} />)}</div>
+            </section>
+          )) : <EmptyState title="No historical records published" description="Published historical documents will appear here." />}
+          <Link className="button button--secondary" href="/documents">Return to the document register</Link>
         </PageContainer>
       </main>
       <SiteFooter />

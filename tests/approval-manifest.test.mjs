@@ -63,7 +63,12 @@ test("covers every controlled Appendix IX record and every homepage media asset"
     .filter((record) => record.kind === "document")
     .map((record) => record.sourcePointer.split("#")[1])
     .sort();
-  assert.deepEqual(documentIds, publicDocuments.map((document) => document.id).sort());
+  // Bulk archive documents are verified independently by the bulk publication contract.
+  const appendixDocumentIds = publicDocuments
+    .filter((document) => document.appendixSection === "B" || document.appendixSection === "C")
+    .map((document) => document.id)
+    .sort();
+  assert.deepEqual(documentIds, appendixDocumentIds);
 
   const mediaRecords = manifest.records.filter((record) => record.kind === "media");
   for (const record of mediaRecords) {

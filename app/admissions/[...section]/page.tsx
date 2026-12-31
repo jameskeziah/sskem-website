@@ -22,6 +22,7 @@ import {
   StatusLookupPrototype,
   VisitRequestPrototype,
 } from "@/components/admissions-forms";
+import { DocumentCategoryLinks } from "@/components/compliance";
 import { PageContainer } from "@/components/layout";
 import { siteFacts } from "@/app/data/site";
 
@@ -1334,6 +1335,7 @@ function DocumentsPage() {
               </article>
             ))}
           </div>
+          <DocumentCategoryLinks categories={["forms-and-applications", "admission-documents", "prospectuses-and-handbooks"]} label="Public admissions document categories" />
         </PageContainer>
       </section>
 
@@ -1568,6 +1570,7 @@ function FeesPage() {
               </Link>
             </div>
           </div>
+          <DocumentCategoryLinks categories={["fee-structures", "policies"]} label="Published fee documents and policies" />
         </PageContainer>
       </section>
 

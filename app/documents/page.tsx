@@ -4,6 +4,7 @@ import Link from "next/link";
 import {
   documentCategories,
   documentStatusLabels,
+  isHistoricalDocument,
   publicDocuments,
   type PublicDocument,
 } from "@/app/data/documents";
@@ -27,6 +28,11 @@ function value(params: SearchParams, key: string) {
   return Array.isArray(result) ? result[0] ?? "" : result ?? "";
 }
 
+function documentYears(field: "academicYear" | "publicationYear") {
+  const years = publicDocuments.flatMap((document) => document[field] ?? []);
+  return [...new Set(years)].sort((left, right) => right.localeCompare(left));
+}
+
 function filterDocuments(params: SearchParams) {
   const keyword = value(params, "keyword").trim().toLowerCase();
   const category = value(params, "category");
@@ -44,21 +50,26 @@ function filterDocuments(params: SearchParams) {
       && (!category || document.categorySlug === category)
       && (!academicYear || document.academicYear === academicYear)
       && (!publicationYear || document.publicationYear === publicationYear)
-      && (!status || document.status === status)
+      && (status ? document.status === status : !isHistoricalDocument(document))
       && (!institution || document.institution === institution)
       && (!language || document.language === language)
       && (!authority || (document.issuingAuthority ?? "").toLowerCase().includes(authority));
   });
 
-  const compareDate = (left: PublicDocument, right: PublicDocument, field: "issueDate" | "expiryDate" | "lastReviewed") =>
-    (left[field] ?? "").localeCompare(right[field] ?? "");
+  const compareDate = (left: PublicDocument, right: PublicDocument, field: "issueDate" | "expiryDate" | "lastReviewed", descending = false) => {
+    const leftTime = Date.parse(left[field] ?? "");
+    const rightTime = Date.parse(right[field] ?? "");
+    if (!Number.isFinite(leftTime)) return Number.isFinite(rightTime) ? 1 : 0;
+    if (!Number.isFinite(rightTime)) return -1;
+    return descending ? rightTime - leftTime : leftTime - rightTime;
+  };
 
   return filtered.sort((left, right) => {
     if (sort === "oldest") return compareDate(left, right, "issueDate");
     if (sort === "title") return left.title.localeCompare(right.title);
     if (sort === "expiry") return compareDate(left, right, "expiryDate");
-    if (sort === "newest") return compareDate(right, left, "issueDate");
-    return compareDate(right, left, "lastReviewed");
+    if (sort === "newest") return compareDate(left, right, "issueDate", true);
+    return compareDate(left, right, "lastReviewed", true);
   });
 }
 
@@ -74,7 +85,7 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
           <PageContainer>
             <p className="eyebrow">Compliance and public records</p>
             <h1>Document archive</h1>
-            <p className="lead">Search controlled categories, review metadata and distinguish approved public files from records that still require compliance action.</p>
+            <p className="lead">Find current documents and reference material by category, year or title. Browse the historical archive for earlier records.</p>
             <div className="documents-hero__links"><Link href="/mandatory-public-disclosure">Mandatory Public Disclosure</Link><Link href="/documents/archive">Historical archive</Link></div>
           </PageContainer>
         </header>
@@ -85,9 +96,9 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
             <form className="archive-filter-form" method="get" action="/documents">
               <label><span>Keyword</span><input type="search" name="keyword" defaultValue={value(params, "keyword")} placeholder="Title, authority or subject" /></label>
               <label><span>Document category</span><select name="category" defaultValue={value(params, "category")}><option value="">All categories</option>{documentCategories.map((category) => <option value={category.slug} key={category.slug}>{category.name}</option>)}</select></label>
-              <label><span>Academic year</span><select name="academic-year" defaultValue={value(params, "academic-year")}><option value="">All academic years</option><option>2026–27</option><option>2025–26</option><option>2024–25</option><option>2023–24</option></select></label>
-              <label><span>Publication year</span><select name="publication-year" defaultValue={value(params, "publication-year")}><option value="">All publication years</option><option>2026</option><option>2025</option><option>2024</option></select></label>
-              <label><span>Status</span><select name="status" defaultValue={value(params, "status")}><option value="">All statuses</option>{Object.entries(documentStatusLabels).map(([status, label]) => <option value={status} key={status}>{label}</option>)}</select></label>
+              <label><span>Academic year</span><select name="academic-year" defaultValue={value(params, "academic-year")}><option value="">All academic years</option>{documentYears("academicYear").map((year) => <option key={year}>{year}</option>)}</select></label>
+              <label><span>Publication year</span><select name="publication-year" defaultValue={value(params, "publication-year")}><option value="">All publication years</option>{documentYears("publicationYear").map((year) => <option key={year}>{year}</option>)}</select></label>
+              <label><span>Status</span><select name="status" defaultValue={value(params, "status")}><option value="">All register statuses</option>{Object.entries(documentStatusLabels).map(([status, label]) => <option value={status} key={status}>{label}</option>)}</select></label>
               <label><span>Institution</span><select name="institution" defaultValue={value(params, "institution")}><option value="">All institutions</option><option>SSKEMS CBSE School</option></select></label>
               <label><span>Language</span><select name="language" defaultValue={value(params, "language")}><option value="">All languages</option><option>English</option><option>Marathi</option><option>English and Marathi</option></select></label>
               <label><span>Issuing authority</span><input name="issuing-authority" defaultValue={value(params, "issuing-authority")} placeholder="Authority name" /></label>
@@ -97,8 +108,8 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
           </section>
 
           <section className="archive-results" aria-labelledby="archive-results-title">
-            <div className="archive-results__heading"><div><p className="eyebrow">Public register</p><h2 id="archive-results-title">{documents.length} document {documents.length === 1 ? "record" : "records"}</h2></div><p>Only an approved version will expose View or Download actions.</p></div>
-            {documents.length ? <div className="archive-card-grid">{documents.map((document) => <DocumentArchiveCard document={document} key={document.id} />)}</div> : <EmptyState title="No matching document records" description="Clear one or more filters, or contact the compliance owner if a mandatory record appears to be missing." />}
+            <div className="archive-results__heading"><div><p className="eyebrow">Public register</p><h2 id="archive-results-title">{documents.length} document {documents.length === 1 ? "record" : "records"}</h2></div></div>
+            {documents.length ? <div className="archive-card-grid">{documents.map((document) => <DocumentArchiveCard document={document} heading="h3" key={document.id} />)}</div> : <EmptyState title="No matching document records" description="Clear one or more filters, or try the historical archive." />}
           </section>
         </PageContainer>
       </main>

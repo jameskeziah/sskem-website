@@ -3,7 +3,12 @@ import type { ReactNode } from "react";
 
 import type { DisclosureFact } from "@/app/data/disclosure";
 import {
+  categoryBySlug,
+  documentById,
   documentStatusLabels,
+  isHistoricalDocument,
+  primaryPublicDocumentVersion,
+  publicDocuments,
   type PublicDocument,
   type PublicDocumentStatus,
 } from "@/app/data/documents";
@@ -21,6 +26,33 @@ export function VerificationState({ state }: { state: DisclosureFact["state"] })
     <span className={`verification-state verification-state--${state}`}>
       {state === "verified" ? "Source checked" : "Approval required"}
     </span>
+  );
+}
+
+export function DocumentCategoryLinks({ categories, label }: { categories: string[]; label: string }) {
+  const links = categories.flatMap((slug) => {
+    const category = categoryBySlug(slug);
+    const hasPublicFile = publicDocuments.some((document) => document.categorySlug === slug && primaryPublicDocumentVersion(document)?.publicUrl);
+    return category && hasPublicFile ? [category] : [];
+  });
+  if (!links.length) return null;
+
+  return (
+    <nav className="academic-document-links" aria-label={label}>
+      {links.map((category) => <Link key={category.slug} href={`/documents/${category.slug}`}>{category.name}</Link>)}
+    </nav>
+  );
+}
+
+export function PublicDocumentRecordLink({ documentId, label }: { documentId: string; label?: string }) {
+  const document = documentById(documentId);
+  if (!document || !primaryPublicDocumentVersion(document)?.publicUrl) return null;
+
+  return (
+    <Link href={`/documents/${document.slug}`}>
+      {label ?? (isHistoricalDocument(document) ? "View historical school record" : "View school document record")}
+      {label ? null : <span className="visually-hidden"> for {document.title}</span>}
+    </Link>
   );
 }
 
@@ -97,7 +129,10 @@ function ApprovedFileActions({ document }: { document: PublicDocument }) {
   );
 }
 
-export function MandatoryDocumentTable({ documents }: { documents: PublicDocument[] }) {
+export function MandatoryDocumentTable({ documents, publicDocumentIds }: {
+  documents: PublicDocument[];
+  publicDocumentIds: Readonly<Record<string, string>>;
+}) {
   return (
     <div className="compliance-table-wrap">
       <table className="compliance-table compliance-table--documents">
@@ -129,7 +164,10 @@ export function MandatoryDocumentTable({ documents }: { documents: PublicDocumen
                 </dl>
               </td>
               <td data-label="Current status"><ComplianceStatus status={document.status} /></td>
-              <td data-label="Actions"><ApprovedFileActions document={document} /></td>
+              <td data-label="Actions">
+                <ApprovedFileActions document={document} />
+                {publicDocumentIds[document.id] ? <div className="document-related-record"><PublicDocumentRecordLink documentId={publicDocumentIds[document.id]} /></div> : null}
+              </td>
             </tr>
           ))}
         </tbody>
@@ -138,11 +176,12 @@ export function MandatoryDocumentTable({ documents }: { documents: PublicDocumen
   );
 }
 
-export function DocumentArchiveCard({ document }: { document: PublicDocument }) {
-  const categoryName = document.categorySlug
-    .split("-")
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(" ");
+export function DocumentArchiveCard({ document, heading: Heading = "h2" }: {
+  document: PublicDocument;
+  heading?: "h2" | "h3";
+}) {
+  const categoryName = categoryBySlug(document.categorySlug)?.name ?? document.categorySlug;
+  const version = primaryPublicDocumentVersion(document);
 
   return (
     <article className="archive-card">
@@ -150,20 +189,20 @@ export function DocumentArchiveCard({ document }: { document: PublicDocument }) 
         <span>{categoryName}</span>
         <ComplianceStatus status={document.status} />
       </div>
-      <h2><Link href={`/documents/${document.slug}`}>{document.title}</Link></h2>
+      <Heading className="archive-card__title"><Link href={`/documents/${document.slug}`}>{document.title}</Link></Heading>
       <p>{document.publicNote}</p>
       <dl className="archive-card__metadata">
-        <div><dt>Academic year</dt><dd>{document.academicYear ?? "Metadata approval required"}</dd></div>
-        <div><dt>Issue date</dt><dd>{document.issueDate ?? "Verification required"}</dd></div>
-        <div><dt>Expiry date</dt><dd>{document.expiryDate ?? "Verification required"}</dd></div>
+        {document.academicYear || document.mandatoryDisclosure ? <div><dt>Academic year</dt><dd>{document.academicYear ?? "Metadata approval required"}</dd></div> : null}
+        {document.issueDate || document.mandatoryDisclosure ? <div><dt>Issue date</dt><dd>{document.issueDate ?? "Verification required"}</dd></div> : null}
+        {document.expiryDate || document.mandatoryDisclosure ? <div><dt>Expiry date</dt><dd>{document.expiryDate ?? "Verification required"}</dd></div> : null}
         <div><dt>Language</dt><dd>{document.language}</dd></div>
-        <div><dt>File type</dt><dd>{document.currentVersion?.fileType ?? "Approved PDF pending"}</dd></div>
-        <div><dt>File size</dt><dd>{document.currentVersion?.fileSize ?? "Pending"}</dd></div>
+        <div><dt>File type</dt><dd>{version?.fileType ?? "Approved PDF pending"}</dd></div>
+        <div><dt>File size</dt><dd>{version?.fileSize ?? "Pending"}</dd></div>
         <div><dt>Last reviewed</dt><dd>{document.lastReviewed}</dd></div>
       </dl>
       <div className="archive-card__actions">
         <Link className="button button--secondary" href={`/documents/${document.slug}`}>View record</Link>
-        {document.currentVersion?.publicUrl ? <a className="button button--quiet" href={document.currentVersion.publicUrl} download>Download PDF</a> : <span className="archive-card__unavailable">Public PDF awaiting approval</span>}
+        {version?.publicUrl ? <a className="button button--quiet" href={version.publicUrl} download>Download PDF<span className="visually-hidden"> for {document.title}</span></a> : <span className="archive-card__unavailable">Public PDF awaiting approval</span>}
       </div>
     </article>
   );

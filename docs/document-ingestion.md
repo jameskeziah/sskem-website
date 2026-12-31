@@ -167,3 +167,22 @@ performs no malware scan and does not deploy.
 - sensitive personal addresses, phone numbers, signatures or identifiers have
   an explicit public-purpose/privacy decision;
 - the controlled malware-scan record names the same SHA-256 candidate hash.
+
+## Bulk publication of school records
+
+A school-authorized migration batch can bind public-safe records through
+`content/bulk-document-publication.json`. The site lists current and reference records
+in the document register and historical records in the historical archive. The
+Appendix IX activation process continues to govern formal disclosure bindings.
+
+Reconcile each source file against its inventory hash and record a disposition.
+Review the final candidate through its parsed PDF structure and rendered pages,
+remove unnecessary personal data, and scan the exact final bytes. Keep source
+names, private evidence and withheld files in controlled storage. Commit the
+public metadata, batch counts and only the matching PDFs in `public/documents/bulk`.
+The public filename includes a digest prefix so an update gets a new file URL.
+
+Run `npm run documents:bulk:audit` to check authorization batch reconciliation,
+public routes, asset hashes and unbound files. Production builds run the same
+audit. After deployment, run `npm run documents:bulk:verify -- https://www.sskemschool.com`
+to verify the HTTP response, media type and complete SHA-256 of each live PDF.

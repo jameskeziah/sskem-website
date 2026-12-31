@@ -2,7 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { categoryBySlug, documentBySlug, documentCategories, publicDocuments } from "@/app/data/documents";
+import {
+  categoryBySlug,
+  documentBySlug,
+  documentCategories,
+  isHistoricalDocument,
+  primaryPublicDocumentVersion,
+  publicDocuments,
+} from "@/app/data/documents";
 import { ComplianceStatus, DocumentArchiveCard } from "@/components/compliance";
 import { Alert, EmptyState } from "@/components/content";
 import { PageContainer } from "@/components/layout";
@@ -37,36 +44,64 @@ export default async function DocumentOrCategoryPage({ params }: RouteProps) {
 
   if (category) {
     const records = publicDocuments.filter((item) => item.categorySlug === category.slug);
+    const register = records.filter((record) => !isHistoricalDocument(record));
+    const history = records.filter(isHistoricalDocument);
     return (
       <><SiteHeader /><main id="main-content" tabIndex={-1} className="documents-page inner-compliance-page"><PageContainer>
-        <header className="inner-page-heading"><p className="eyebrow">Controlled document category</p><h1>{category.name}</h1><p className="lead">Records share one controlled category so filters, expiry checks and migration rules stay consistent.</p></header>
-        {records.length ? <div className="archive-card-grid">{records.map((record) => <DocumentArchiveCard document={record} key={record.id} />)}</div> : <EmptyState title="No approved records in this category" description="The category is reserved, but no public-safe record has been approved." />}
-        <Link className="button button--secondary" href="/documents">Return to all documents</Link>
+        <header className="inner-page-heading"><h1>{category.name}</h1></header>
+        {register.length ? (
+          <section className="archive-results" aria-labelledby="category-register-title">
+            <div className="archive-results__heading"><h2 id="category-register-title">Document register</h2></div>
+            <div className="archive-card-grid">{register.map((record) => <DocumentArchiveCard document={record} heading="h3" key={record.id} />)}</div>
+          </section>
+        ) : null}
+        {history.length ? (
+          <section className="archive-results" aria-labelledby="category-history-title">
+            <div className="archive-results__heading"><h2 id="category-history-title">Historical records</h2></div>
+            <div className="archive-card-grid">{history.map((record) => <DocumentArchiveCard document={record} heading="h3" key={record.id} />)}</div>
+          </section>
+        ) : null}
+        {records.length === 0 ? <EmptyState title="No records published in this category" description="Browse the document register for other categories." /> : null}
+        <Link className="button button--secondary" href="/documents">Return to the document register</Link>
       </PageContainer></main><SiteFooter /></>
     );
   }
 
   if (!document) notFound();
+  const version = primaryPublicDocumentVersion(document);
+  const historical = isHistoricalDocument(document);
+  const missingValue = document.mandatoryDisclosure ? "Verification required" : "Unspecified";
   return (
     <><SiteHeader /><main id="main-content" tabIndex={-1} className="documents-page inner-compliance-page"><PageContainer>
-      <header className="inner-page-heading"><p className="eyebrow">Structured document record</p><h1>{document.title}</h1><p className="lead">Stable public metadata and replacement history for this compliance record.</p></header>
-      <Alert title="Approved public copy required" kind="warning">The source inventory identifies a candidate legacy file, but this rebuild will not expose it until document-level authority, dates, self-attestation, privacy and accessibility reviews pass.</Alert>
+      <header className="inner-page-heading"><h1>{document.title}</h1></header>
+      {document.mandatoryDisclosure && !version?.publicUrl ? (
+        <Alert title="Approved public copy required" kind="warning">The public copy requires verification of its authority, dates, self-attestation, privacy and accessibility.</Alert>
+      ) : null}
       <div className="document-record-layout">
         <section aria-labelledby="record-metadata-title"><h2 id="record-metadata-title">Document metadata</h2><dl className="document-record-metadata">
-          <div><dt>Category</dt><dd>{categoryBySlug(document.categorySlug)?.name ?? document.categorySlug}</dd></div>
+          <div><dt>Category</dt><dd><Link href={`/documents/${document.categorySlug}`}>{categoryBySlug(document.categorySlug)?.name ?? document.categorySlug}</Link></dd></div>
           <div><dt>Institution</dt><dd>{document.institution}</dd></div>
-          <div><dt>Academic year</dt><dd>{document.academicYear ?? "Approval required"}</dd></div>
-          <div><dt>Issuing authority</dt><dd>{document.issuingAuthority ?? "Verification required"}</dd></div>
-          <div><dt>Issue date</dt><dd>{document.issueDate ?? "Verification required"}</dd></div>
-          <div><dt>Expiry date</dt><dd>{document.expiryDate ?? "Verification required"}</dd></div>
+          <div><dt>Academic year</dt><dd>{document.academicYear ?? missingValue}</dd></div>
+          {document.publicationYear ? <div><dt>Publication year</dt><dd>{document.publicationYear}</dd></div> : null}
+          <div><dt>Issuing authority</dt><dd>{document.issuingAuthority ?? missingValue}</dd></div>
+          <div><dt>Issue date</dt><dd>{document.issueDate ?? missingValue}</dd></div>
+          <div><dt>Expiry date</dt><dd>{document.expiryDate ?? missingValue}</dd></div>
           <div><dt>Language</dt><dd>{document.language}</dd></div>
           <div><dt>Last reviewed</dt><dd>{document.lastReviewed}</dd></div>
           <div><dt>Status</dt><dd><ComplianceStatus status={document.status} /></dd></div>
-          <div><dt>Accessibility</dt><dd>{document.currentVersion?.accessibilityStatus ?? "Assessment pending"}</dd></div>
+          <div><dt>Accessibility</dt><dd>{version?.accessibilityStatus ?? "Assessment pending"}</dd></div>
         </dl></section>
-        <aside className="record-file-state"><p className="eyebrow">Current public file</p><strong>{document.currentVersion?.fileName ?? "No approved PDF published"}</strong><p>{document.publicNote}</p><Link href={`/documents/${document.slug}/versions`}>Review version history →</Link></aside>
+        <aside className="record-file-state">
+          <p className="eyebrow">{historical ? "Historical PDF" : "Public PDF"}</p>
+          <strong>{version?.fileName ?? "No approved PDF published"}</strong>
+          <p>{document.publicNote}</p>
+          <div className="document-actions">
+            {version?.publicUrl ? <><a href={version.publicUrl}>View PDF</a><a href={version.publicUrl} download>Download PDF</a></> : null}
+            <Link href={`/documents/${document.slug}/versions`}>Version history</Link>
+          </div>
+        </aside>
       </div>
-      <div className="record-actions"><Link className="button button--secondary" href="/documents">Return to document archive</Link><a className="button button--quiet" href={`mailto:principal@sskemschool.com?subject=Document%20record%20query%20-%20${encodeURIComponent(document.title)}`}>Report a record problem</a></div>
+      <div className="record-actions"><Link className="button button--secondary" href={historical ? "/documents/archive" : "/documents"}>{historical ? "Return to historical archive" : "Return to document register"}</Link><a className="button button--quiet" href={`mailto:principal@sskemschool.com?subject=Document%20record%20query%20-%20${encodeURIComponent(document.title)}`}>Report a record problem</a></div>
     </PageContainer></main><SiteFooter /></>
   );
 }
